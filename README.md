@@ -55,3 +55,10 @@ batch-hard triplet loss operates on their concatenated embeddings.
   year = {2020}
 }
 ```
+
+## Checkpoint policy
+
+The trainer keeps numbered checkpoints and updates `last.pth.tar` at each
+scheduled save, including the final epoch. Evaluation with `--evaluate`
+loads `last.pth.tar` from the run directory unless you specify `--resume`.
+Test metrics are for reporting only. They do not determine which weights are saved.

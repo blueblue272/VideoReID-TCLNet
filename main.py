@@ -83,6 +83,8 @@ parser.add_argument('--note', type=str, default='', help='additional description
 args = parser.parse_args()
 
 def main():
+    if args.evaluate and not args.resume:
+        args.resume = osp.join(args.save_dir, 'last.pth.tar')
     # fix the seed in random operation
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
@@ -221,8 +223,6 @@ def main():
 
     start_time = time.time()
     train_time = 0
-    best_rank1 = checkpoint.get('best_rank1', -np.inf) if checkpoint else -np.inf
-    best_epoch = checkpoint.get('best_epoch', 0) if checkpoint else 0
     print_time("==> Start training")
 
     for epoch in range(start_epoch, args.max_epoch):
@@ -241,10 +241,6 @@ def main():
             with torch.no_grad():
                 rank1 = test(model, queryloader, galleryloader, use_gpu)
 
-            is_best = rank1 > best_rank1
-            if is_best: 
-                best_rank1 = rank1
-                best_epoch = epoch + 1
 
             if use_gpu: state_dict = model.module.state_dict()
             else: state_dict = model.state_dict()
@@ -254,11 +250,7 @@ def main():
                 'epoch': epoch,
                 'optimizer': optimizer.state_dict(),
                 'scheduler': scheduler.state_dict(),
-                'best_rank1': float(best_rank1),
-                'best_epoch': best_epoch,
-            }, is_best, osp.join(args.save_dir, 'checkpoint_ep' + str(epoch+1) + '.pth.tar'))
-
-    print_time("==> Best Rank-1 {:.1%}, achieved at epoch {}".format(best_rank1, best_epoch))
+            }, osp.join(args.save_dir, 'checkpoint_ep' + str(epoch+1) + '.pth.tar'))
 
     elapsed = round(time.time() - start_time)
     elapsed = str(datetime.timedelta(seconds=elapsed))
